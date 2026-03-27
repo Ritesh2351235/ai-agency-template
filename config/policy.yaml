@@ -1,0 +1,77 @@
+# Policy engine — action classification for tool calls
+# Every tool call is classified before execution: AUTO / NEEDS_APPROVAL / BLOCKED
+
+# Tools that are always safe (reads, lookups, memory queries)
+auto:
+  - research_agent
+  - web_agent
+  - git_agent
+  - boards
+  - remember
+  - obsidian
+  - mcp
+  - schedule
+
+# Tools that create side-effects requiring approval
+needs_approval:
+  - outreach_agent
+  - content_agent
+  - filesystem_agent
+
+# Agents that do both reads and writes — approval depends on the task
+mixed:
+  - email_agent
+  - calendar_agent
+  - crm_agent
+  - task_agent
+
+# Keywords that indicate a write/mutation operation for mixed agents
+write_keywords:
+  - send
+  - forward
+  - create
+  - schedule
+  - book
+  - add
+  - update
+  - modify
+  - change
+  - delete
+  - remove
+  - cancel
+  - move
+  - complete
+  - close
+  - set
+  - log
+  - record
+  - save
+  - new
+
+# Keywords that indicate safe drafting (not actual sends) — always AUTO
+draft_keywords:
+  - draft
+  - compose
+  - write
+  - reply
+  - respond
+
+# MCP sub-action policies
+mcp:
+  auto:
+    - drive.list_files
+    - drive.search_files
+    - drive.get_file_metadata
+    - drive.export_doc_as_text
+  needs_approval:
+    - gmail.send_message
+    - gmail.send_draft
+    - calendar.create_event
+    - calendar.delete_event
+    - calendar.update_event
+    - notion.create_page
+    - notion.update_page
+    - notion.delete_page
+  blocked:
+    - gmail.delete_message
+    - gmail.delete_draft

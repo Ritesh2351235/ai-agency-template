@@ -1,0 +1,19 @@
+version: "3.8"
+
+services:
+  agency:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./config:/app/config
+      - ./prompts:/app/prompts
+      - agency_data:/app/data
+    environment:
+      - AGENCY_DB_PATH=/app/data/agency.db
+      - AGENCY_BIND_HOST=0.0.0.0
+
+volumes:
+  agency_data:

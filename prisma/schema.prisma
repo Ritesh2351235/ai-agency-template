@@ -1,0 +1,225 @@
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Chat History ──────────────────────────────────────────────
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  role      String
+  content   String
+  timestamp DateTime @default(now())
+
+  @@index([userId])
+  @@map("messages")
+}
+
+// ── Agent Work Cards ──────────────────────────────────────────
+
+model AgentCard {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  pillar    String
+  agent     String
+  title     String
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  pinned    Boolean  @default(false)
+
+  @@index([userId, pillar, createdAt(sort: Desc)])
+  @@map("agent_cards")
+}
+
+// ── Agent Run Log ─────────────────────────────────────────────
+
+model AgentRun {
+  id         Int      @id @default(autoincrement())
+  userId     String   @map("user_id")
+  requestId  String   @map("request_id")
+  roundIdx   Int      @map("round_idx")
+  toolName   String   @map("tool_name")
+  task       String
+  status     String
+  durationMs Int      @map("duration_ms")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("agent_runs")
+}
+
+// ── Jobs Queue ────────────────────────────────────────────────
+
+model Job {
+  id           Int      @id @default(autoincrement())
+  userId       String   @map("user_id")
+  status       String
+  kind         String
+  payloadJson  String   @map("payload_json")
+  resultText   String   @default("") @map("result_text")
+  scheduledFor String?  @map("scheduled_for")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  lockedAt     String?  @map("locked_at")
+  lockedBy     String?  @map("locked_by")
+  attempts     Int      @default(0)
+  lastError    String   @default("") @map("last_error")
+
+  events JobEvent[]
+
+  @@index([userId, status, scheduledFor])
+  @@map("jobs")
+}
+
+model JobEvent {
+  id        Int      @id @default(autoincrement())
+  jobId     Int      @map("job_id")
+  eventType String   @map("event_type")
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  job Job @relation(fields: [jobId], references: [id])
+
+  @@index([jobId, createdAt(sort: Desc)])
+  @@map("job_events")
+}
+
+// ── Global Stats (singleton row) ──────────────────────────────
+
+model Stats {
+  id                 Int      @id @default(1)
+  totalMessages      Int      @default(0) @map("total_messages")
+  totalTokensUsed    Int      @default(0) @map("total_tokens_used")
+  totalInputTokens   Int      @default(0) @map("total_input_tokens")
+  totalOutputTokens  Int      @default(0) @map("total_output_tokens")
+  elevenlabsCharsUsed Int     @default(0) @map("elevenlabs_chars_used")
+  totalResponseTimeMs Int     @default(0) @map("total_response_time_ms")
+  sessionStarted     String?  @map("session_started")
+
+  @@map("stats")
+}
+
+// ── Tickets (orchestration tasks) ─────────────────────────────
+
+model Ticket {
+  id              Int      @id @default(autoincrement())
+  userId          String   @map("user_id")
+  title           String
+  description     String   @default("")
+  status          String   @default("open")
+  priority        String   @default("normal")
+  agent           String?
+  parentTicketId  Int?     @map("parent_ticket_id")
+  requestId       String?  @map("request_id")
+  inputTokens     Int      @default(0) @map("input_tokens")
+  outputTokens    Int      @default(0) @map("output_tokens")
+  toolCalls       Int      @default(0) @map("tool_calls")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  closedAt        DateTime? @map("closed_at")
+
+  parentTicket    Ticket?       @relation("TicketParent", fields: [parentTicketId], references: [id])
+  childTickets    Ticket[]      @relation("TicketParent")
+  events          TicketEvent[]
+  policyDecisions PolicyDecision[]
+  budgetEvents    BudgetEvent[]
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("tickets")
+}
+
+model TicketEvent {
+  id         Int      @id @default(autoincrement())
+  ticketId   Int      @map("ticket_id")
+  eventType  String   @map("event_type")
+  agent      String?
+  toolName   String?  @map("tool_name")
+  detail     String   @default("")
+  tokensUsed Int      @default(0) @map("tokens_used")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId, createdAt(sort: Desc)])
+  @@map("ticket_events")
+}
+
+// ── Policy Audit Log ──────────────────────────────────────────
+
+model PolicyDecision {
+  id          Int      @id @default(autoincrement())
+  ticketId    Int?     @map("ticket_id")
+  toolName    String   @map("tool_name")
+  actionClass String   @map("action_class")
+  decision    String
+  reason      String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  ticket Ticket? @relation(fields: [ticketId], references: [id])
+
+  @@index([createdAt(sort: Desc)])
+  @@map("policy_decisions")
+}
+
+// ── Budget Tracking ───────────────────────────────────────────
+
+model BudgetEvent {
+  id           Int      @id @default(autoincrement())
+  agent        String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  costUsd      Float    @default(0.0) @map("cost_usd")
+  model        String   @default("")
+  ticketId     Int?     @map("ticket_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  ticket Ticket? @relation(fields: [ticketId], references: [id])
+
+  @@index([agent, createdAt(sort: Desc)])
+  @@map("budget_events")
+}
+
+// ── Sessions ──────────────────────────────────────────────────
+
+model Session {
+  id             Int      @id @default(autoincrement())
+  userId         String   @map("user_id")
+  sessionId      String   @unique @map("session_id")
+  status         String   @default("active")
+  summary        String   @default("")
+  messageCount   Int      @default(0) @map("message_count")
+  firstMessageId Int?     @map("first_message_id")
+  lastMessageId  Int?     @map("last_message_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, status, updatedAt(sort: Desc)])
+  @@map("sessions")
+}
+
+// ── Schedules (cron jobs) ─────────────────────────────────────
+
+model Schedule {
+  id          Int      @id @default(autoincrement())
+  userId      String   @map("user_id")
+  name        String
+  cronExpr    String   @map("cron_expr")
+  kind        String   @default("agent_call")
+  payloadJson String   @map("payload_json")
+  enabled     Boolean  @default(true)
+  lastRunAt   String?  @map("last_run_at")
+  nextRunAt   String?  @map("next_run_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, enabled])
+  @@map("schedules")
+}

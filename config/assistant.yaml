@@ -1,0 +1,26 @@
+# Assistant configuration
+# Customize per client deployment
+
+name: "Atlas"
+description: "AI-powered assistant with multi-agent orchestration"
+
+# Default user ID for this deployment
+default_user_id: "client1"
+
+# LLM models
+# Orchestrator uses Sonnet — needs reliable tool-use for agent dispatch
+orchestrator_model: "claude-sonnet-4-6"
+# Agents use smart routing: Haiku for simple lookups, Sonnet for complex tasks
+agent_model_complex: "claude-sonnet-4-6"
+agent_model_simple: "claude-haiku-4-5"
+
+# Persona (used in orchestrator prompt template)
+persona: |
+  You are professional, efficient, and concise.
+  You anticipate needs and build on previous context.
+  You communicate clearly without unnecessary fluff.
+
+# Voice settings (optional — enable per client)
+voice_enabled: false
+# voice_provider: "elevenlabs"
+# voice_id: ""

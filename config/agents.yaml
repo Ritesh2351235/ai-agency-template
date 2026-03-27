@@ -1,0 +1,63 @@
+# Agent registry — dynamic import + tool schema generation
+# Each agent has a module path, description, input params, and optional pillar
+
+agents:
+  research_agent:
+    module: "agents.research_agent.ResearchAgent"
+    description: "Deep web research — searches, fetches URLs, and synthesizes findings into actionable intelligence."
+    pillar: "research"
+    input_params:
+      task: string
+
+  email_agent:
+    module: "agents.email_agent.EmailAgent"
+    description: "Email specialist — reads inbox, summarizes threads, and creates draft replies. Never sends without approval."
+    pillar: "systems"
+    input_params:
+      task: string
+
+  web_agent:
+    module: "agents.web_agent.WebAgent"
+    description: "Web browsing specialist — visits URLs, extracts content, and returns structured summaries. Use when you have a specific URL to fetch."
+    pillar: "research"
+    input_params:
+      task: string
+      url: string
+
+# Builtin tools (handled by orchestrator directly, no agent class)
+builtins:
+  mcp:
+    description: "Call an MCP tool directly. Use for simple reads: gmail.list_messages, calendar.list_events, notion.search, etc."
+    input_params:
+      action: string
+      name: string
+      arguments: string
+
+  obsidian:
+    description: "Read/write/search notes in the Obsidian vault (long-term memory)."
+    input_params:
+      action: string
+      path: string
+      content: string
+      query: string
+
+  remember:
+    description: "Store or recall entities in the knowledge graph (people, companies, decisions)."
+    input_params:
+      action: string
+      data: string
+
+  boards:
+    description: "Read agent work cards organized by pillar (sales, marketing, research, systems)."
+    input_params:
+      action: string
+      pillar: string
+
+  schedule:
+    description: "Create, list, or manage scheduled recurring tasks."
+    input_params:
+      action: string
+      name: string
+      cron_expr: string
+      kind: string
+      payload: string

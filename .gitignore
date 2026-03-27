@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+agency.db
+node_modules/
+.next/
+.vercel/
+.prisma/

@@ -1,0 +1,18 @@
+# Budget guardrails — per-agent and global daily spend caps (USD)
+# Budget checks run BEFORE each LLM call
+
+global_daily_cap_usd: 5.00
+default_agent_cap_usd: 0.25
+
+agent_caps:
+  orchestrator: 2.00
+  research_agent: 0.50
+  email_agent: 0.30
+  calendar_agent: 0.20
+  crm_agent: 0.30
+  content_agent: 0.40
+  outreach_agent: 0.40
+  web_agent: 0.20
+  task_agent: 0.15
+  filesystem_agent: 0.10
+  git_agent: 0.10

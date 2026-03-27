@@ -1,0 +1,103 @@
+# Routing profiles — OpenClaw-style tool grouping + Paperclip execution limits
+# Messages are classified into profiles; each profile gets different tools and limits
+# IMPORTANT: minimal patterns MUST have $ anchor to avoid matching complex queries
+# that happen to start with a greeting word (e.g. "hey get me 3 leads")
+
+profiles:
+  minimal:
+    # Chat only — greetings, thanks, yes/no (MUST match entire message)
+    patterns:
+      - "^(hi|hey|hello|yo|sup|good morning|good evening|good night)\\s*[!?.]*$"
+      - "^(thanks|thank you|thx|cheers|ok|okay|cool|great|bye|see you)\\s*[!?.]*$"
+      - "^(perfect|got it|nice|awesome|sounds good|sure thing|noted)\\s*[!?.]*$"
+      - "^(yes|no|yep|nope|sure|nah|yea|yeah)\\s*[!?.]*$"
+      - "^how are you\\s*\\??$"
+      - "^what('s| is) up\\s*\\??$"
+      - "^who are you\\s*\\??$"
+    tools: []
+    max_rounds: 1
+    max_tool_calls: 0
+    history_limit: 4
+
+  standard:
+    # Direct tool calls + lightweight agents for simple lookups
+    tools:
+      - mcp
+      - obsidian
+      - remember
+      - research_agent
+      - web_agent
+    max_rounds: 4
+    max_tool_calls: 6
+    history_limit: 10
+
+  full:
+    # All agents + tools for complex multi-step tasks
+    keywords:
+      # Research & analysis
+      - "research"
+      - "investigate"
+      - "deep dive"
+      - "analyze"
+      - "look up"
+      - "look into"
+      # Content creation
+      - "draft"
+      - "write a"
+      - "compose"
+      - "create a post"
+      # Outreach & sales
+      - "outreach"
+      - "cold email"
+      - "prospect"
+      - "reach out to"
+      - "linkedin"
+      - "blog post"
+      - "content plan"
+      # CRM
+      - "update the crm"
+      - "add this lead"
+      - "log the deal"
+      - "pipeline"
+      # Calendar
+      - "find a time and book"
+      - "schedule a meeting with"
+      # Lead gen
+      - "find leads"
+      - "find prospects"
+      - "find agencies"
+      - "lead gen"
+      - "scrape"
+      # Scheduling
+      - "schedule a task"
+      - "recurring"
+      - "cron"
+      - "every hour"
+      - "every day"
+      # File ops
+      - "save to file"
+      - "write to file"
+      - "git log"
+      - "show me the diff"
+      # Web/research triggers
+      - "price of"
+      - "stock price"
+      - "gold rate"
+      - "gold price"
+      - "search for"
+      - "find me"
+      - "get me"
+      - "look for"
+      - "leads in"
+      - "agencies in"
+      - "companies in"
+      - "compare"
+      - "summarize"
+      - "deep research"
+      - "fetch from"
+      - "scrape from"
+      - "extract from"
+    # tools: all agents + builtins (loaded dynamically from config)
+    max_rounds: 8
+    max_tool_calls: 15
+    history_limit: 16
